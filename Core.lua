@@ -280,6 +280,7 @@ function addon:ShowBars(frames)
 		self:ShowFrameContainers()
 		self:ShowMicroMenu()
 		self:ShowAuraFrames()
+		self:ShowStatusBars()
 	end
 end
 
@@ -296,6 +297,7 @@ function addon:HideBars(frames)
 		self:HideFrameContainers()
 		self:HideMicroMenu()
 		self:HideAuraFrames()
+		self:HideStatusBars()
 	end
 end
 
@@ -811,6 +813,106 @@ function addon:HookTotemFrame()
 	hooksecurefunc(frame, "Update", HookActiveButtons)
 end
 
+-- Status Bar Functions (experience, reputation)
+-----------------------------------------------------------
+-- Blizzard animates the container alpha when it swaps bars, so we fade the bar and the container border instead.
+
+--- Set alpha on every instance of a status bar, and on the border of containers showing it
+---@param key string Setting name of the status bar
+---@param alpha number
+function addon:SetStatusBarAlpha(key, alpha)
+	self.fades[key] = alpha
+	for _, bar in ipairs(self.status_bars[key]) do
+		bar:SetAlpha(alpha)
+		---@type table
+		local container = bar:GetParent()
+		if container:GetShownBar() == bar then container.BarFrameTexture:SetAlpha(alpha) end
+	end
+end
+
+---@param key string Setting name of the status bar
+function addon:ApplyOnStatusBar(key)
+	self:CancelTimer(key)
+	self:SetStatusBarAlpha(key, self.db[key] and self.db.AlphaMin or 1)
+end
+
+---@param transition "FadeIn"|"FadeOut"
+---@param key string Setting name of the status bar
+function addon:FadeStatusBar(transition, key)
+	local fadeIn = transition == "FadeIn"
+	local step = fadeIn and self.db.FadeInAlphaStep or -self.db.FadeOutAlphaStep
+	local target = fadeIn and self.db.AlphaMax or self.db.AlphaMin
+	local alpha = self.fades[key]
+	local timer = self:Timer(function()
+		alpha = alpha + step
+		if (fadeIn and alpha >= target) or (not fadeIn and alpha <= target) then
+			self:CancelTimer(key, fadeIn)
+			alpha = target
+		end
+		self:SetStatusBarAlpha(key, alpha)
+	end, self.db[transition .. "Delay"] or 0, self.db.MaxRefreshRate)
+	timer.name = transition
+	self.timers[key] = timer
+end
+
+---@param frame Frame
+---@param key string Setting name of the status bar
+function addon:SecureHookStatusBar(frame, key)
+	frame:HookScript("OnEnter", function()
+		if not addon.enabled or not addon.db[key] then return end
+		addon:CancelTimer(key)
+		addon:FadeStatusBar("FadeIn", key)
+	end)
+
+	frame:HookScript("OnLeave", function()
+		if not addon.enabled or not addon.db[key] then return end
+		local timer = addon.timers[key]
+		if timer and not timer.cancelled and timer.name == "FadeIn" then
+			timer.post_call = function() addon:FadeStatusBar("FadeOut", key) end
+		else
+			addon:FadeStatusBar("FadeOut", key)
+		end
+	end)
+end
+
+--- Hook status bars once; the hooks check the settings, so toggling them needs no re-hook
+function addon:HookStatusBars()
+	if not next(self.status_bars) then return end
+	---@type table<Frame, string>
+	local keys = {}
+	for key, bars in pairs(self.status_bars) do
+		self:ApplyOnStatusBar(key)
+		for _, bar in ipairs(bars) do
+			keys[bar] = key
+			self:SecureHookStatusBar(bar, key)
+			-- the rested experience marker is a child button that takes the mouse from the bar
+			if bar.ExhaustionTick then self:SecureHookStatusBar(bar.ExhaustionTick, key) end
+		end
+	end
+	-- the container border belongs to whichever bar it shows
+	for _, container in ipairs(_G["StatusTrackingBarManager"].barContainers) do
+		hooksecurefunc(container, "ApplyPendingBarToShow", function()
+			local key = keys[container:GetShownBar()]
+			container.BarFrameTexture:SetAlpha(key and addon.fades[key] or 1)
+		end)
+	end
+end
+
+--- Show all status bars
+function addon:ShowStatusBars()
+	for key in pairs(self.status_bars) do
+		self:CancelTimer(key)
+		self:SetStatusBarAlpha(key, 1)
+	end
+end
+
+--- Hide all status bars
+function addon:HideStatusBars()
+	for key in pairs(self.status_bars) do
+		self:ApplyOnStatusBar(key)
+	end
+end
+
 --- Show all aura frames
 function addon:ShowAuraFrames()
 	for frame_name, frame in pairs(self.aura_frames) do
@@ -843,4 +945,6 @@ function addon:RefreshAlpha()
 	for frame_name, _ in pairs(self.aura_frames) do
 		self:ApplyOnAuraFrame(frame_name)
 	end
+
+	self:HideStatusBars()
 end

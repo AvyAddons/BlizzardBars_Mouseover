@@ -123,6 +123,9 @@ addon.micro_menu_art = {}
 addon.aura_frames = {}
 --- Reference map for aura buttons (the individual aura icons)
 addon.aura_buttons = {}
+--- Status bars keyed by setting name. Each status bar container has its own instance of every bar.
+---@type table<string, Frame[]>
+addon.status_bars = {}
 
 -- these are bypasses and control hover callbacks
 --- Global hover bypass
@@ -287,6 +290,20 @@ function addon:OnInit()
 		self.aura_buttons["DebuffFrame"] = self.aura_frames["DebuffFrame"].auraFrames
 	end
 
+	local statusBarManager = _G["StatusTrackingBarManager"]
+	if statusBarManager then
+		local indices = {
+			ExperienceBar = StatusTrackingBarInfo.BarsEnum.Experience,
+			ReputationBar = StatusTrackingBarInfo.BarsEnum.Reputation,
+		}
+		for key, index in pairs(indices) do
+			self.status_bars[key] = {}
+			for _, container in ipairs(statusBarManager.barContainers) do
+				table.insert(self.status_bars[key], container.bars[index])
+			end
+		end
+	end
+
 	-- Chat commands
 	self:RegisterChatCommand("bbm")
 end
@@ -357,4 +374,5 @@ function addon:OnEnable()
 	addon:HookAuraFrame("BuffFrame")
 	addon:HookAuraFrame("DebuffFrame")
 	addon:HookTotemFrame()
+	addon:HookStatusBars()
 end

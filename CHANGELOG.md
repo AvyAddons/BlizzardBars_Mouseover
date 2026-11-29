@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. Be aware th
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+### Added
+- New "Experience Bar" and "Reputation Bar" options to hide those bars until you mouse over them
+
 ## [4.7.0] 2026-11-22
 ### Added
 - The totem bar in Forever can now be hidden until you mouse over it

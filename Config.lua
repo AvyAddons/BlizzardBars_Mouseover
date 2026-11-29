@@ -38,6 +38,8 @@ addon.db = {
 	BuffFrame = false,
 	DebuffFrame = false,
 	TotemFrame = false,
+	ExperienceBar = false,
+	ReputationBar = false,
 	LinkActionBars = false,
 	Skyriding = true,
 	Combat = false,
@@ -485,6 +487,7 @@ function addon:ApplyProfile()
 	for frame_name in pairs(self.aura_frames) do
 		self:ApplyOnAuraFrame(frame_name)
 	end
+	self:HideStatusBars()
 end
 
 --- Refreshes all registered setting widgets in-place to reflect the active profile.
@@ -794,6 +797,14 @@ function addon:CreateConfigPanel()
 		Settings.CreateCheckbox(category, setting, s.tooltip)
 	end
 
+	if next(addon.status_bars) then
+		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Status Bars"]))
+		for _, s in ipairs(addon.settings.statusBarSettings) do
+			local setting = RegisterAndStore(category, s)
+			Settings.CreateCheckbox(category, setting, s.tooltip)
+		end
+	end
+
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Fade Times"]));
 	for _, s in ipairs(addon.settings.fadeSliders) do
 		local GetValue = function() return addon.db[s.variableKey] end
@@ -822,6 +833,7 @@ function addon:CreateConfigPanel()
 			for _, bar_name in pairs(addon.bar_names) do
 				addon:ApplyOnBar(addon.bars[bar_name], bar_name)
 			end
+			addon:HideStatusBars()
 		end
 		local setting = Settings.RegisterProxySetting(
 			category, s.variable, s.type, s.name, s.defaultValue, GetValue, SetValue)
