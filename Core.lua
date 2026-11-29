@@ -8,6 +8,7 @@ local ipairs = ipairs
 local pairs = pairs
 local string_gsub = string.gsub
 local string_find = string.find
+local math_abs = math.abs
 
 -- WoW API
 -----------------------------------------------------------
@@ -111,6 +112,21 @@ function addon:CheckBypass(bar_name)
 	return not (skyridingBypass or combatBypass or adHocBypass)
 end
 
+--- Alpha of an action bar while it is hidden: its own value if set, otherwise the global one
+---@param bar_name string
+---@return number
+function addon:GetBarAlphaMin(bar_name) return self.db[bar_name .. "Alpha"] or self.db.AlphaMin end
+
+--- Alpha change per tick so a fade over this bar's alpha range takes `duration` seconds
+---@param duration number Fade duration in seconds
+---@param alphaMin number Alpha of the bar while hidden
+---@return number
+function addon:GetBarAlphaStep(duration, alphaMin)
+	local range = math_abs(self.db.AlphaMax - alphaMin)
+	if duration == 0 or range == 0 then return 1 end
+	return range / (duration / self.db.MaxRefreshRate)
+end
+
 ---Apply alpha to a given bar
 ---@param bar Frame
 ---@param bar_name string
@@ -121,7 +137,7 @@ function addon:ApplyOnBar(bar, bar_name)
 		return
 	end
 	if self.db[bar_name] then
-		bar:SetAlpha(addon.db.AlphaMin)
+		bar:SetAlpha(self:GetBarAlphaMin(bar_name))
 	else
 		bar:SetAlpha(1)
 	end
@@ -180,13 +196,15 @@ end
 ---@param bar any Bar instance
 ---@param bar_name any Bar name
 function addon:FadeInBarTimer(bar, bar_name)
+	local alphaMin = addon:GetBarAlphaMin(bar_name)
+	local step = addon:GetBarAlphaStep(addon.db.FadeInDuration, alphaMin)
 	local alpha = addon.fades[bar_name]
 	if alpha == nil then
-		alpha = addon.db["AlphaMin"]
+		alpha = alphaMin
 		addon.fades[bar_name] = alpha
 	end
 	local timer = addon:Timer(function()
-		alpha = alpha + addon.db.FadeInAlphaStep
+		alpha = alpha + step
 		if alpha >= addon.db["AlphaMax"] then
 			addon:CancelTimer(bar_name, true)
 			alpha = addon.db["AlphaMax"]
@@ -206,11 +224,13 @@ function addon:FadeOutBarTimer(bar, bar_name)
 		alpha = addon.db["AlphaMax"]
 		addon.fades[bar_name] = alpha
 	end
+	local alphaMin = addon:GetBarAlphaMin(bar_name)
+	local step = addon:GetBarAlphaStep(addon.db.FadeOutDuration, alphaMin)
 	local timer = addon:Timer(function()
-		alpha = alpha - addon.db.FadeOutAlphaStep
-		if alpha <= addon.db["AlphaMin"] then
+		alpha = alpha - step
+		if alpha <= alphaMin then
 			addon:CancelTimer(bar_name)
-			alpha = addon.db["AlphaMin"]
+			alpha = alphaMin
 		end
 		addon.fades[bar_name] = alpha
 		bar:SetAlpha(alpha)

@@ -9,7 +9,7 @@ BlizzardBars_Mouseover is a World of Warcraft addon that adds mouseover function
 ## Reference Documentation
 
 - WoW API: https://warcraft.wiki.gg/wiki/World_of_Warcraft_API
-- UI Source Code: https://github.com/Gethe/wow-ui-source (also available locally in `.libraries/wow-ui-source`)
+- UI Source Code: https://github.com/Gethe/wow-ui-source (also available locally in `~/.local/share/wow-framexml`, branches `live-mix-into-source` and `forever-mix-into-source`)
 
 ## Architecture
 
@@ -70,7 +70,9 @@ BlizzardBars_Mouseover_DB = {
 
 **Migration:** On first load after an update, if `sv.profiles` is `nil`, `Environment.lua` moves any existing flat settings into `sv.profiles["Default"]` and rebuilds the structure. This ensures existing users do not lose their settings.
 
-**Settings UI refresh:** Switching profiles calls `addon:RefreshSettingsUI()`, which iterates `addon.registeredSettings` and calls `setting:SetValue(val)` on each widget. This is the method on the setting object itself — it fires the internal changed event so widgets redraw without triggering our `SetValue` callback (which would write back to `db`). Do not confuse this with `Settings.SetValue(setting, val)`, which does the opposite.
+**Settings UI refresh:** Switching profiles calls `addon:RefreshSettingsUI()`, which iterates `addon.registeredSettings` and calls `setting:NotifyUpdate()` on each widget. That redraws the widget from our `GetValue` callback without calling our `SetValue` callback, so nothing is written back to `db`.
+
+**Per-bar opacity:** Each action bar can store its own hidden alpha in `db["<BarName>Alpha"]`. When the key is unset, the bar uses the global `AlphaMin`. Read it through `addon:GetBarAlphaMin(bar_name)`. The setter clears the key when the value matches the global one.
 
 ### Fade System
 

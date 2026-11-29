@@ -489,13 +489,11 @@ end
 --- Refreshes all registered setting widgets in-place to reflect the active profile.
 --- Must be called after addon.db is reassigned to a new profile sub-table.
 ---
---- Uses setting:SetValue() (the method on the setting object) rather than Settings.SetValue().
---- Settings.SetValue() calls our SetValue callback and writes to db — the wrong direction.
---- setting:SetValue() fires the internal changed event so the widget redraws without a side-effect.
+--- setting:NotifyUpdate() redraws the widget from our GetValue callback without calling SetValue,
+--- so nothing is written back to db.
 function addon:RefreshSettingsUI()
-	for variableKey, setting in pairs(self.registeredSettings) do
-		local val = self.db[variableKey]
-		if val ~= nil then setting:SetValue(val) end
+	for _, setting in pairs(self.registeredSettings) do
+		setting:NotifyUpdate()
 	end
 	if self.profileDropdownSetting then
 		self.profileDropdownSetting:SetValue(self.sv.activeProfile or "Default")
@@ -766,9 +764,25 @@ function addon:CreateConfigPanel()
 	))
 
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Action Bars"]))
+	local barAlphaOptions = Settings.CreateSliderOptions(0, 1, 0.01)
+	barAlphaOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, FormatPercentage)
 	for _, s in ipairs(addon.settings.actionBarsProxy) do
 		local setting = RegisterAndStore(category, s)
-		Settings.CreateCheckbox(category, setting, s.tooltip)
+		-- unset means the bar follows the global value, so it is stored only when it differs
+		local alphaKey = s.variableKey .. "Alpha"
+		local alphaSetting = Settings.RegisterProxySetting(
+			category, s.variable .. "Alpha", Settings.VarType.Number, L["Hidden opacity"], 0,
+			function() return addon:GetBarAlphaMin(s.variableKey) end,
+			function(value)
+				value = addon:RoundToNearestPercentile(value)
+				addon.db[alphaKey] = value ~= addon:RoundToNearestPercentile(addon.db.AlphaMin) and value or nil
+				addon:ApplyOnBar(addon.bars[s.variableKey], s.variableKey)
+			end)
+		addon.registeredSettings[alphaKey] = alphaSetting
+		layout:AddInitializer(CreateSettingsCheckboxSliderInitializer(
+			setting, s.name, s.tooltip,
+			alphaSetting, barAlphaOptions, L["Hidden opacity"],
+			L["How visible this bar stays while you are not hovering it. Matches the global transparency until you change it."]))
 	end
 	for _, s in ipairs(addon.settings.actionBars) do
 		local setting = RegisterAndStore(category, s)
@@ -830,6 +844,10 @@ function addon:CreateConfigPanel()
 				addon:ApplyOnBar(addon.bars[bar_name], bar_name)
 			end
 			addon:HideStatusBars()
+			-- bars without their own value show the global one
+			for _, bar in ipairs(addon.settings.actionBarsProxy) do
+				addon.registeredSettings[bar.variableKey .. "Alpha"]:NotifyUpdate()
+			end
 		end
 		local setting = Settings.RegisterProxySetting(
 			category, s.variable, s.type, s.name, s.defaultValue, GetValue, SetValue)

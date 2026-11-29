@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 ## [Unreleased]
 ### Added
 - New "Experience Bar" and "Reputation Bar" options to hide those bars until you mouse over them
+- Each action bar now has its own "Hidden opacity" slider, so some bars can stay partly visible while others hide completely
 
 ### Fixed
 - Switching to a profile that hides the bags bar, menu bar, buffs or debuffs now shows them on mouseover right away, without having to turn the option off and on again
