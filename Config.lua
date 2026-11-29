@@ -272,7 +272,6 @@ addon.settings = {
 			SetValue = function(value)
 				addon.db.BagsBar = value
 				if value then
-					addon:HookFrameContainers()
 					addon:ApplyOnFrameContainer(addon.containers["BagsBar"], "BagsBar")
 				else
 					addon:ShowFrameContainers()
@@ -294,7 +293,6 @@ addon.settings = {
 			SetValue = function(value)
 				addon.db.MicroButtons = value
 				if value then
-					addon:HookMicroMenu()
 					addon:ApplyOnMicroMenu()
 				else
 					addon:ShowMicroMenu()
@@ -316,7 +314,6 @@ addon.settings = {
 			SetValue = function(value)
 				addon.db.BuffFrame = value
 				if value then
-					addon:HookAuraFrame("BuffFrame")
 					addon:ApplyOnAuraFrame("BuffFrame")
 				else
 					addon.aura_frames["BuffFrame"]:SetAlpha(1)
@@ -336,7 +333,6 @@ addon.settings = {
 			SetValue = function(value)
 				addon.db.DebuffFrame = value
 				if value then
-					addon:HookAuraFrame("DebuffFrame")
 					addon:ApplyOnAuraFrame("DebuffFrame")
 				else
 					addon.aura_frames["DebuffFrame"]:SetAlpha(1)

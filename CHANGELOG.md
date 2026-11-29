@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 ### Added
 - New "Experience Bar" and "Reputation Bar" options to hide those bars until you mouse over them
 
+### Fixed
+- Switching to a profile that hides the bags bar, menu bar, buffs or debuffs now shows them on mouseover right away, without having to turn the option off and on again
+
 ## [4.7.0] 2026-11-22
 ### Added
 - The totem bar in Forever can now be hidden until you mouse over it

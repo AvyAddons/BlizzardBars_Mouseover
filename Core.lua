@@ -521,8 +521,8 @@ function addon:HideFrameContainers()
 end
 
 --- Hook frame containers (bags bar)
+--- Hooks check the setting when they fire, so call this once
 function addon:HookFrameContainers()
-	if not self.db.BagsBar then return end
 	for container_name, container in pairs(self.containers) do
 		-- Apply initial alpha to container
 		self:ApplyOnFrameContainer(container, container_name)
@@ -634,10 +634,10 @@ local function ReapplyMicroButtonAlpha(button)
 end
 
 --- Hook micro menu
+--- Hooks check the setting when they fire, so call this once
 function addon:HookMicroMenu()
-	if not self.db.MicroButtons then return end
-	-- Apply initial alpha to all micro buttons
-	self:ApplyOnMicroMenu()
+	-- applying while disabled would undo Blizzard greying out locked buttons
+	if self.db.MicroButtons then self:ApplyOnMicroMenu() end
 	-- Hook all micro buttons to trigger shared fade and handle OnEnable alpha resets
 	for _, button in ipairs(self.frame_button_refs.MicroButtons) do
 		self:SecureHookMicroMenu(button)
@@ -776,8 +776,8 @@ end
 
 --- Hook an aura frame and its buttons
 ---@param frame_name string Name of the aura frame ("BuffFrame" or "DebuffFrame")
+--- Hooks check the setting when they fire, so call this once per frame
 function addon:HookAuraFrame(frame_name)
-	if not self.db[frame_name] then return end
 	self:ApplyOnAuraFrame(frame_name)
 	local buttons = self.aura_buttons[frame_name]
 	if buttons then
