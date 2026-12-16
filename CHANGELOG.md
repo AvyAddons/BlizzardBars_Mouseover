@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. Be aware th
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+### Fixed
+- The "Experience Bar" and "Reputation Bar" options now appear in the settings
+
 ## [4.8.0] 2026-12-16
 ### Added
 - New "Experience Bar" and "Reputation Bar" options to hide those bars until you mouse over them

@@ -353,6 +353,34 @@ addon.settings = {
 			end,
 		},
 	},
+	statusBarSettings = {
+		{
+			name = L["Experience Bar"],
+			tooltip = L["Toggle mouseover for the experience bar"],
+			variable = addon.shortName .. "_ExperienceBar",
+			variableKey = "ExperienceBar",
+			type = Settings.VarType.Boolean,
+			defaultValue = Settings.Default.False,
+			GetValue = function() return addon.db.ExperienceBar end,
+			SetValue = function(value)
+				addon.db.ExperienceBar = value
+				addon:ApplyOnStatusBar("ExperienceBar")
+			end,
+		},
+		{
+			name = L["Reputation Bar"],
+			tooltip = L["Toggle mouseover for the reputation bar"],
+			variable = addon.shortName .. "_ReputationBar",
+			variableKey = "ReputationBar",
+			type = Settings.VarType.Boolean,
+			defaultValue = Settings.Default.False,
+			GetValue = function() return addon.db.ReputationBar end,
+			SetValue = function(value)
+				addon.db.ReputationBar = value
+				addon:ApplyOnStatusBar("ReputationBar")
+			end,
+		},
+	},
 	fadeSliders = {
 		{
 			name = L["Fade-in delay"],
@@ -807,7 +835,7 @@ function addon:CreateConfigPanel()
 		Settings.CreateCheckbox(category, setting, s.tooltip)
 	end
 
-	if next(addon.status_bars) then
+	if _G["StatusTrackingBarManager"] then
 		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Status Bars"]))
 		for _, s in ipairs(addon.settings.statusBarSettings) do
 			local setting = RegisterAndStore(category, s)
